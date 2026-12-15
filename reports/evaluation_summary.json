@@ -1,0 +1,481 @@
+{
+  "best_model_key": "rf",
+  "best_model_name": "Random Forest",
+  "class_names": [
+    "Tier 1 - Optimal Cold/Home Charging",
+    "Tier 2 - Normal Fleet Operating",
+    "Tier 3 - Elevated Thermal Load",
+    "Tier 4 - Severe Fast-Charge/Overheat Stress"
+  ],
+  "baseline_metrics": {
+    "model_name": "Naive Baseline (Majority Class)",
+    "test_accuracy": 0.471,
+    "test_macro_f1": 0.1601,
+    "test_weighted_f1": 0.3016,
+    "tier4_recall": 0.0
+  },
+  "models_comparison": [
+    {
+      "key": "logreg",
+      "model_name": "Logistic Regression",
+      "tuning_method": "GridSearchCV",
+      "untuned_cv_macro_f1": 0.8843,
+      "tuned_cv_macro_f1": 0.8894,
+      "tuned_cv_std": 0.0057,
+      "best_params": {
+        "classifier__C": 10.0,
+        "column_transformer__num__iqr_clipper__factor": 2.5
+      },
+      "test_accuracy": 0.8835,
+      "test_macro_f1": 0.8857,
+      "test_macro_f1_ci95": [
+        0.8696,
+        0.9001
+      ],
+      "test_weighted_f1": 0.8838,
+      "test_macro_precision": 0.868,
+      "test_macro_recall": 0.9086,
+      "test_roc_auc_ovr": 0.9821,
+      "tier4_severe_recall": 0.9502,
+      "tier4_severe_f1": 0.8682,
+      "tuning_time_sec": 26.69,
+      "inference_ms_per_row": 0.0082,
+      "per_class_report": {
+        "Tier 1 - Optimal Cold/Home Charging": {
+          "precision": 0.9010238907849829,
+          "recall": 0.946236559139785,
+          "f1-score": 0.9230769230769231,
+          "support": 279.0
+        },
+        "Tier 2 - Normal Fleet Operating": {
+          "precision": 0.8376623376623377,
+          "recall": 0.8927335640138409,
+          "f1-score": 0.864321608040201,
+          "support": 578.0
+        },
+        "Tier 3 - Elevated Thermal Load": {
+          "precision": 0.9342723004694836,
+          "recall": 0.8450106157112527,
+          "f1-score": 0.887402452619844,
+          "support": 942.0
+        },
+        "Tier 4 - Severe Fast-Charge/Overheat Stress": {
+          "precision": 0.799163179916318,
+          "recall": 0.9502487562189055,
+          "f1-score": 0.8681818181818182,
+          "support": 201.0
+        },
+        "accuracy": 0.8835,
+        "macro avg": {
+          "precision": 0.8680304272082805,
+          "recall": 0.908557373770946,
+          "f1-score": 0.8857457004796966,
+          "support": 2000.0
+        },
+        "weighted avg": {
+          "precision": 0.8881354014516375,
+          "recall": 0.8835,
+          "f1-score": 0.8837770034040681,
+          "support": 2000.0
+        }
+      }
+    },
+    {
+      "key": "rf",
+      "model_name": "Random Forest",
+      "tuning_method": "RandomizedSearchCV",
+      "untuned_cv_macro_f1": 0.993,
+      "tuned_cv_macro_f1": 0.9986,
+      "tuned_cv_std": 0.0018,
+      "best_params": {
+        "classifier__n_estimators": 300,
+        "classifier__min_samples_split": 2,
+        "classifier__min_samples_leaf": 1,
+        "classifier__max_features": 0.5,
+        "classifier__max_depth": 15
+      },
+      "test_accuracy": 0.999,
+      "test_macro_f1": 0.9985,
+      "test_macro_f1_ci95": [
+        0.996,
+        1.0
+      ],
+      "test_weighted_f1": 0.999,
+      "test_macro_precision": 0.9975,
+      "test_macro_recall": 0.9995,
+      "test_roc_auc_ovr": 1.0,
+      "tier4_severe_recall": 1.0,
+      "tier4_severe_f1": 0.995,
+      "tuning_time_sec": 45.33,
+      "inference_ms_per_row": 0.0728,
+      "per_class_report": {
+        "Tier 1 - Optimal Cold/Home Charging": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 279.0
+        },
+        "Tier 2 - Normal Fleet Operating": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 578.0
+        },
+        "Tier 3 - Elevated Thermal Load": {
+          "precision": 1.0,
+          "recall": 0.9978768577494692,
+          "f1-score": 0.9989373007438895,
+          "support": 942.0
+        },
+        "Tier 4 - Severe Fast-Charge/Overheat Stress": {
+          "precision": 0.9901477832512315,
+          "recall": 1.0,
+          "f1-score": 0.995049504950495,
+          "support": 201.0
+        },
+        "accuracy": 0.999,
+        "macro avg": {
+          "precision": 0.9975369458128078,
+          "recall": 0.9994692144373674,
+          "f1-score": 0.9984967014235961,
+          "support": 2000.0
+        },
+        "weighted avg": {
+          "precision": 0.9990098522167488,
+          "recall": 0.999,
+          "f1-score": 0.9990019438978966,
+          "support": 2000.0
+        }
+      }
+    },
+    {
+      "key": "hgb",
+      "model_name": "HistGradientBoosting",
+      "tuning_method": "RandomizedSearchCV",
+      "untuned_cv_macro_f1": 0.9981,
+      "tuned_cv_macro_f1": 0.9984,
+      "tuned_cv_std": 0.0014,
+      "best_params": {
+        "classifier__min_samples_leaf": 40,
+        "classifier__max_leaf_nodes": 31,
+        "classifier__max_iter": 120,
+        "classifier__learning_rate": 0.1,
+        "classifier__l2_regularization": 1.0
+      },
+      "test_accuracy": 0.9965,
+      "test_macro_f1": 0.9963,
+      "test_macro_f1_ci95": [
+        0.9932,
+        0.9987
+      ],
+      "test_weighted_f1": 0.9965,
+      "test_macro_precision": 0.9962,
+      "test_macro_recall": 0.9964,
+      "test_roc_auc_ovr": 1.0,
+      "tier4_severe_recall": 1.0,
+      "tier4_severe_f1": 0.995,
+      "tuning_time_sec": 36.75,
+      "inference_ms_per_row": 0.0109,
+      "per_class_report": {
+        "Tier 1 - Optimal Cold/Home Charging": {
+          "precision": 1.0,
+          "recall": 0.992831541218638,
+          "f1-score": 0.9964028776978417,
+          "support": 279.0
+        },
+        "Tier 2 - Normal Fleet Operating": {
+          "precision": 1.0,
+          "recall": 0.9948096885813149,
+          "f1-score": 0.997398091934085,
+          "support": 578.0
+        },
+        "Tier 3 - Elevated Thermal Load": {
+          "precision": 0.9947089947089947,
+          "recall": 0.9978768577494692,
+          "f1-score": 0.9962904080551139,
+          "support": 942.0
+        },
+        "Tier 4 - Severe Fast-Charge/Overheat Stress": {
+          "precision": 0.9901477832512315,
+          "recall": 1.0,
+          "f1-score": 0.995049504950495,
+          "support": 201.0
+        },
+        "accuracy": 0.9965,
+        "macro avg": {
+          "precision": 0.9962141944900564,
+          "recall": 0.9963795218873555,
+          "f1-score": 0.996285220659384,
+          "support": 2000.0
+        },
+        "weighted avg": {
+          "precision": 0.9965177887246852,
+          "recall": 0.9965,
+          "f1-score": 0.9965015074492829,
+          "support": 2000.0
+        }
+      }
+    }
+  ],
+  "feature_importance": [
+    {
+      "feature": "ambient_temperature_celsius",
+      "importance_mean": 0.47308,
+      "importance_std": 0.00711
+    },
+    {
+      "feature": "charging_infrastructure_type",
+      "importance_mean": 0.36029,
+      "importance_std": 0.00623
+    },
+    {
+      "feature": "initial_soc_pct",
+      "importance_mean": 0.24805,
+      "importance_std": 0.00524
+    },
+    {
+      "feature": "city_tier",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "peak_charging_hour",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "charging_duration_minutes",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "vehicle_brand_model",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "energy_efficiency_kwh_per_km",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "province",
+      "importance_mean": -0.00019,
+      "importance_std": 0.00032
+    },
+    {
+      "feature": "charging_cost_idr",
+      "importance_mean": -0.00019,
+      "importance_std": 0.00032
+    },
+    {
+      "feature": "battery_health_soh_pct",
+      "importance_mean": -0.00028,
+      "importance_std": 0.00036
+    },
+    {
+      "feature": "battery_capacity_kwh",
+      "importance_mean": -0.00038,
+      "importance_std": 0.00038
+    },
+    {
+      "feature": "daily_travel_distance_km",
+      "importance_mean": -0.00047,
+      "importance_std": 0.00036
+    },
+    {
+      "feature": "payment_method",
+      "importance_mean": -0.00047,
+      "importance_std": 0.00036
+    },
+    {
+      "feature": "effective_charging_speed_kw",
+      "importance_mean": -0.00047,
+      "importance_std": 0.00036
+    },
+    {
+      "feature": "user_segment",
+      "importance_mean": -0.00056,
+      "importance_std": 0.00032
+    },
+    {
+      "feature": "energy_consumed_kwh",
+      "importance_mean": -0.00066,
+      "importance_std": 0.00025
+    },
+    {
+      "feature": "final_soc_pct",
+      "importance_mean": -0.00066,
+      "importance_std": 0.00045
+    }
+  ],
+  "error_analysis": {
+    "test_samples": 2000,
+    "total_errors": 2,
+    "error_rate_pct": 0.1,
+    "slice_by_infrastructure": {
+      "Commercial Fleet Depot Depot": {
+        "n_samples": 357,
+        "n_errors": 0,
+        "macro_f1": 1.0,
+        "accuracy": 1.0
+      },
+      "Home Charging PLN Rumah Tangga": {
+        "n_samples": 230,
+        "n_errors": 0,
+        "macro_f1": 1.0,
+        "accuracy": 1.0
+      },
+      "SPBKLU Battery Swap Station": {
+        "n_samples": 825,
+        "n_errors": 0,
+        "macro_f1": 1.0,
+        "accuracy": 1.0
+      },
+      "SPKLU Fast Charging Publik": {
+        "n_samples": 588,
+        "n_errors": 2,
+        "macro_f1": 0.997,
+        "accuracy": 0.9966
+      }
+    },
+    "sample_misclassifications": [
+      {
+        "charging_infrastructure_type": "SPKLU Fast Charging Publik",
+        "peak_charging_hour": "Afternoon Commute 12:00-15:00",
+        "ambient_temperature_celsius": 31.9,
+        "initial_soc_pct": 10.3,
+        "battery_health_soh_pct": 93.5,
+        "effective_charging_speed_kw": 5.27,
+        "actual_tier": "Tier 3 - Elevated Thermal Load",
+        "predicted_tier": "Tier 4 - Severe Fast-Charge/Overheat Stress"
+      },
+      {
+        "charging_infrastructure_type": "SPKLU Fast Charging Publik",
+        "peak_charging_hour": "Morning Rush 06:00-09:00",
+        "ambient_temperature_celsius": 32.1,
+        "initial_soc_pct": 10.5,
+        "battery_health_soh_pct": 92.7,
+        "effective_charging_speed_kw": 1.88,
+        "actual_tier": "Tier 3 - Elevated Thermal Load",
+        "predicted_tier": "Tier 4 - Severe Fast-Charge/Overheat Stress"
+      }
+    ]
+  },
+  "ui_options": {
+    "provinces": [
+      "Aceh",
+      "Bali",
+      "Bangka Belitung",
+      "Banten",
+      "Bengkulu",
+      "DI Yogyakarta",
+      "DKI Jakarta",
+      "Gorontalo",
+      "Jambi",
+      "Jawa Barat",
+      "Jawa Tengah",
+      "Jawa Timur",
+      "Kalimantan Barat",
+      "Kalimantan Selatan",
+      "Kalimantan Tengah",
+      "Kalimantan Timur",
+      "Kalimantan Utara",
+      "Kepulauan Riau",
+      "Lampung",
+      "Maluku",
+      "Maluku Utara",
+      "Nusa Tenggara Barat",
+      "Nusa Tenggara Timur",
+      "Papua",
+      "Papua Barat",
+      "Papua Barat Daya",
+      "Papua Pegunungan",
+      "Papua Selatan",
+      "Papua Tengah",
+      "Riau",
+      "Sulawesi Barat",
+      "Sulawesi Selatan",
+      "Sulawesi Tengah",
+      "Sulawesi Tenggara",
+      "Sulawesi Utara",
+      "Sumatera Barat",
+      "Sumatera Selatan",
+      "Sumatera Utara"
+    ],
+    "city_tiers": [
+      "Tier 1 Metropolitan Jabodetabek & Surabaya",
+      "Tier 2 Bandung Raya & Gerbangkertosusila",
+      "Tier 3 Kota Sedang Nusantara",
+      "Tier 4 Wilayah Berkembang"
+    ],
+    "vehicle_brands": [
+      "Alva Cervo",
+      "Gesits Raya G1",
+      "Polytron Fox-R",
+      "Smoot Zuzu Battery-Swap",
+      "United TX3000",
+      "Viar Q1"
+    ],
+    "brand_capacity_kwh": {
+      "Alva Cervo": 3.6,
+      "Gesits Raya G1": 1.44,
+      "Polytron Fox-R": 3.75,
+      "Smoot Zuzu Battery-Swap": 1.44,
+      "United TX3000": 3.2,
+      "Viar Q1": 2.0
+    },
+    "brand_efficiency_kwh_per_km": {
+      "Alva Cervo": 0.0362,
+      "Gesits Raya G1": 0.0307,
+      "Polytron Fox-R": 0.0344,
+      "Smoot Zuzu Battery-Swap": 0.0273,
+      "United TX3000": 0.0397,
+      "Viar Q1": 0.0287
+    },
+    "user_segments": [
+      "Driver Ojek Online Komersial",
+      "Komuter Harian Pekerja",
+      "Kurir Logistik Last-Mile",
+      "Pelajar / Mahasiswa"
+    ],
+    "infrastructure_types": [
+      "Commercial Fleet Depot Depot",
+      "Home Charging PLN Rumah Tangga",
+      "SPBKLU Battery Swap Station",
+      "SPKLU Fast Charging Publik"
+    ],
+    "payment_methods": [
+      "Langganan Kuota Swap Baterai",
+      "PLN Mobile E-Wallet",
+      "QRIS Bank & Fintech",
+      "Token Listrik Prabayar Rumah"
+    ],
+    "peak_hours": [
+      "Afternoon Commute 12:00-15:00",
+      "Evening Peak 17:00-21:00",
+      "Morning Rush 06:00-09:00",
+      "Night Home Charging 22:00-05:00"
+    ],
+    "feature_columns_order": [
+      "province",
+      "city_tier",
+      "vehicle_brand_model",
+      "user_segment",
+      "charging_infrastructure_type",
+      "battery_capacity_kwh",
+      "initial_soc_pct",
+      "final_soc_pct",
+      "energy_consumed_kwh",
+      "charging_duration_minutes",
+      "charging_cost_idr",
+      "payment_method",
+      "daily_travel_distance_km",
+      "ambient_temperature_celsius",
+      "peak_charging_hour",
+      "energy_efficiency_kwh_per_km",
+      "battery_health_soh_pct",
+      "effective_charging_speed_kw"
+    ]
+  }
+}

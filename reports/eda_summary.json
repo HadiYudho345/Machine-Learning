@@ -1,0 +1,55 @@
+{
+  "n_rows": 10000,
+  "n_cols": 26,
+  "missing_total": 0,
+  "duplicate_rows": 0,
+  "duplicate_ids": 0,
+  "target_distribution": {
+    "Tier 1 - Optimal Cold/Home Charging": 1396,
+    "Tier 2 - Normal Fleet Operating": 2891,
+    "Tier 3 - Elevated Thermal Load": 4708,
+    "Tier 4 - Severe Fast-Charge/Overheat Stress": 1005
+  },
+  "outliers_1_5_iqr": {
+    "final_soc_pct": {
+      "outlier_count": 176,
+      "outlier_pct": 1.76,
+      "q1": 94.1,
+      "q3": 99.5,
+      "min": 85.0,
+      "max": 100.0
+    },
+    "charging_duration_minutes": {
+      "outlier_count": 734,
+      "outlier_pct": 7.34,
+      "q1": 2.0,
+      "q3": 62.0,
+      "min": 1.0,
+      "max": 209.0
+    },
+    "battery_health_soh_pct": {
+      "outlier_count": 1,
+      "outlier_pct": 0.01,
+      "q1": 91.4,
+      "q3": 95.7,
+      "min": 84.5,
+      "max": 99.4
+    },
+    "effective_charging_speed_kw": {
+      "outlier_count": 80,
+      "outlier_pct": 0.8,
+      "q1": 2.29,
+      "q3": 34.5,
+      "min": 0.32,
+      "max": 103.5
+    },
+    "confidence_score": {
+      "outlier_count": 2,
+      "outlier_pct": 0.02,
+      "q1": 0.938,
+      "q3": 0.961,
+      "min": 0.901,
+      "max": 0.99
+    }
+  }
+}
