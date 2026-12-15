@@ -1,269 +1,445 @@
-"""Komponen UI/UX Modern EV Dark Telemetry (SVG Baterai, Gauge Risiko Termal, & Kartu CRISP-DM).
-Dirancang mengikuti standar WCAG 2.1 AA (kontras >= 4.5:1, SVG semantik, reduced-motion, tabular-nums)."""
+"""Sistem Komponen UI Editorial Minimalist (Terinspirasi Polestar, Linear, & Stripe).
+Fokus pada kenyamanan mata (Warm Porcelain #F7F7F5), tipografi proporsional, garis struktural 1px,
+serta penahanan warna hanya untuk indikator fungsional."""
 
 from __future__ import annotations
 
 import html
 
 
-def _compact_html(raw: str) -> str:
-    """Menghapus indentasi berlebih agar CommonMark Streamlit tidak merender HTML sebagai code block."""
+def _compact(raw: str) -> str:
+    """Merapatkan baris HTML agar parser Markdown Streamlit tidak menganggapnya code block."""
     return "\n".join(line.strip() for line in raw.splitlines() if line.strip())
 
-TIER_THEMES = {
+
+TIER_PROFILES = {
     "Tier 1 - Optimal Cold/Home Charging": {
-        "short": "TIER 1 • OPTIMAL",
-        "label": "Aman / Pengisian Ideal",
-        "accent": "#10B981",
-        "surface": "rgba(16, 185, 129, 0.12)",
-        "border": "rgba(16, 185, 129, 0.45)",
-        "risk_score": 16,
-        "icon_svg": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
-        "advice": (
-            "Kondisi pengisian sangat ideal. Suhu lingkungan sejuk dan arus pengisian stabil "
-            "meminimalkan laju degradasi elektrokimia sel baterai dalam jangka panjang."
-        ),
+        "code": "Tier 1",
+        "headline": "Kondisi pengisian optimal",
+        "summary": "Suhu sejuk dan arus pengisian stabil menjaga umur sel baterai tetap prima.",
+        "advice": "Tidak diperlukan tindakan khusus. Pola pengisian seperti ini paling ideal untuk menjaga kesehatan baterai (SoH) jangka panjang.",
+        "color": "#15803D",
+        "soft_bg": "#F0FDF4",
     },
     "Tier 2 - Normal Fleet Operating": {
-        "short": "TIER 2 • NORMAL",
-        "label": "Operasional Harian Normal",
-        "accent": "#38BDF8",
-        "surface": "rgba(56, 189, 248, 0.12)",
-        "border": "rgba(56, 189, 248, 0.45)",
-        "risk_score": 42,
-        "icon_svg": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
-        "advice": (
-            "Beban termal dan arus berada dalam batas toleransi operasional armada harian. "
-            "Pertahankan sisa baterai awal di atas 15–20% sebelum sesi pengisian berikutnya."
-        ),
+        "code": "Tier 2",
+        "headline": "Operasional harian normal",
+        "summary": "Beban suhu dan arus berada dalam batas wajar pemakaian harian.",
+        "advice": "Aman untuk rutinitas harian. Usahakan mengisi ulang sebelum sisa baterai turun di bawah 15–20% agar sel tidak bekerja terlalu berat.",
+        "color": "#1D4ED8",
+        "soft_bg": "#EFF6FF",
     },
     "Tier 3 - Elevated Thermal Load": {
-        "short": "TIER 3 • ELEVATED",
-        "label": "Waspada Beban Termal Meningkat",
-        "accent": "#F59E0B",
-        "surface": "rgba(245, 158, 11, 0.13)",
-        "border": "rgba(245, 158, 11, 0.50)",
-        "risk_score": 70,
-        "icon_svg": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
-        "advice": (
-            "Terdeteksi peningkatan beban panas akibat suhu udara tinggi atau pemulihan dari "
-            "baterai kritis (<12% SoC). Istirahatkan motor 10–15 menit di area teduh sebelum/sesudah cas."
-        ),
+        "code": "Tier 3",
+        "headline": "Beban panas mulai meningkat",
+        "summary": "Kombinasi suhu udara cukup hangat atau pengisian dari sisa baterai tipis (<12%).",
+        "advice": "Diamkan motor sekitar 10–15 menit di tempat teduh setelah berkendara sebelum mulai mengisi daya agar suhu sel turun lebih dulu.",
+        "color": "#B45309",
+        "soft_bg": "#FFFBEB",
     },
     "Tier 4 - Severe Fast-Charge/Overheat Stress": {
-        "short": "TIER 4 • SEVERE",
-        "label": "Kritis / Risiko Overheat Ekstrem",
-        "accent": "#EF4444",
-        "surface": "rgba(239, 68, 68, 0.15)",
-        "border": "rgba(239, 68, 68, 0.55)",
-        "risk_score": 93,
-        "icon_svg": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
-        "advice": (
-            "PERINGATAN BMS: Kombinasi Fast-Charging pada suhu menyengat dan/atau Deep-Discharge "
-            "mempercepat degradasi katoda baterai! Tunda fast-charging hingga suhu turun, batasi "
-            "pengisian maksimal 80–85% SoC, atau gunakan slow/home charging."
-        ),
+        "code": "Tier 4",
+        "headline": "Tekanan panas tinggi pada baterai",
+        "summary": "Fast-charging saat cuaca terik dan/atau kondisi baterai sangat kritis mempercepat keausan katoda.",
+        "advice": "Sebaiknya tunda fast-charging hingga suhu lebih sejuk, batasi pengisian cukup sampai 80–85%, atau gunakan pengisian arus rendah (home charging).",
+        "color": "#B91C1C",
+        "soft_bg": "#FEF2F2",
     },
 }
 
 
-def get_global_css() -> str:
-    """Token CSS terpusat untuk dashboard Modern EV Dark Mode."""
-    return """
+def get_editorial_css() -> str:
+    return _compact("""
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
     :root {
-        --bg-canvas: #0B1120;
-        --bg-card: #151F33;
-        --bg-card-alt: #1B2740;
-        --border-subtle: rgba(148, 163, 184, 0.20);
-        --text-primary: #F8FAFC;
-        --text-secondary: #CBD5E1;
-        --text-muted: #94A3B8;
-        --accent-emerald: #10B981;
-        --accent-cyan: #06B6D4;
+        --canvas: #F7F7F5;
+        --surface: #FFFFFF;
+        --surface-muted: #F2F1ED;
+        --ink: #18181B;
+        --ink-secondary: #52525B;
+        --ink-muted: #71717A;
+        --line: #E4E3DD;
+        --line-strong: #D1D0C9;
     }
 
     html, body, [class*="css"] {
-        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sembunyikan sidebar bawaan agar tampil seperti aplikasi web mandiri yang bersih */
+    [data-testid="stSidebar"], [data-testid="collapsedControl"] {
+        display: none !important;
     }
 
     .block-container {
-        padding-top: 1.5rem !important;
-        padding-bottom: 2.5rem !important;
-        max-width: 1360px !important;
+        max-width: 1120px !important;
+        padding-top: 2.2rem !important;
+        padding-bottom: 3.5rem !important;
     }
 
-    .ev-topbar {
-        background: linear-gradient(135deg, rgba(21, 31, 51, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
-        border: 1px solid var(--border-subtle);
-        border-radius: 14px;
-        padding: 18px 22px;
-        margin-bottom: 18px;
+    /* Merapikan tab bawaan Streamlit ala navigasi garis bawah Linear/Stripe */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 28px;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 0;
+        background: transparent;
+    }
+
+    .stTabs [data-baseweb="tab"] {
+        height: 42px;
+        padding: 0 2px 10px 2px;
+        font-size: 0.92rem;
+        font-weight: 500;
+        color: var(--ink-muted);
+        background: transparent !important;
+    }
+
+    .stTabs [aria-selected="true"] {
+        color: var(--ink) !important;
+        font-weight: 600 !important;
+    }
+
+    /* Tombol skenario yang tenang dan taktil */
+    .stButton > button {
+        background: var(--surface) !important;
+        color: var(--ink) !important;
+        border: 1px solid var(--line) !important;
+        border-radius: 8px !important;
+        font-size: 0.84rem !important;
+        font-weight: 500 !important;
+        padding: 0.45rem 0.85rem !important;
+        box-shadow: none !important;
+        transition: border-color 140ms ease, background-color 140ms ease !important;
+    }
+
+    .stButton > button:hover {
+        border-color: var(--ink) !important;
+        background: var(--surface-muted) !important;
+    }
+
+    /* Kontainer kartu bersih tanpa bayangan berlebihan */
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        background: var(--surface);
+        border: 1px solid var(--line) !important;
+        border-radius: 10px !important;
+        padding: 20px 22px !important;
+        box-shadow: none !important;
+    }
+
+    .app-header {
         display: flex;
-        flex-wrap: wrap;
         justify-content: space-between;
-        align-items: center;
-        gap: 14px;
-    }
-
-    .ev-title-group h1 {
-        font-size: 1.45rem !important;
-        font-weight: 700 !important;
-        color: var(--text-primary) !important;
-        margin: 0 !important;
-        line-height: 1.3 !important;
-    }
-
-    .ev-subtitle {
-        color: var(--text-muted);
-        font-size: 0.88rem;
-        margin-top: 4px;
-    }
-
-    .ev-chip-row {
-        display: flex;
+        align-items: flex-end;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 16px;
+        padding-bottom: 18px;
+        margin-bottom: 8px;
     }
 
-    .ev-chip {
-        background: rgba(16, 185, 129, 0.12);
-        border: 1px solid rgba(16, 185, 129, 0.35);
-        color: #6EE7B7;
-        font-family: 'Fira Code', monospace;
+    .app-eyebrow {
         font-size: 0.76rem;
-        font-weight: 600;
-        padding: 5px 11px;
-        border-radius: 999px;
-        white-space: nowrap;
-    }
-
-    .ev-chip-cyan {
-        background: rgba(6, 182, 212, 0.12);
-        border: 1px solid rgba(6, 182, 212, 0.35);
-        color: #67E8F9;
-    }
-
-    .ev-card {
-        background: var(--bg-card);
-        border: 1px solid var(--border-subtle);
-        border-radius: 12px;
-        padding: 18px;
-        margin-bottom: 14px;
-    }
-
-    .ev-kpi-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-        gap: 12px;
-        margin-top: 14px;
-    }
-
-    .ev-kpi-box {
-        background: var(--bg-card-alt);
-        border: 1px solid var(--border-subtle);
-        border-radius: 10px;
-        padding: 12px 14px;
-    }
-
-    .ev-kpi-label {
-        color: var(--text-muted);
-        font-size: 0.76rem;
-        font-weight: 600;
-        text-transform: uppercase;
+        font-weight: 500;
+        color: var(--ink-muted);
         letter-spacing: 0.04em;
-    }
-
-    .ev-kpi-val {
-        color: var(--text-primary);
-        font-family: 'Fira Code', monospace;
-        font-variant-numeric: tabular-nums;
-        font-size: 1.22rem;
-        font-weight: 700;
-        margin-top: 4px;
-    }
-
-    .ev-kpi-sub {
-        color: var(--text-secondary);
-        font-size: 0.75rem;
-        margin-top: 2px;
-    }
-
-    .prob-row {
-        margin-bottom: 11px;
-    }
-
-    .prob-header {
-        display: flex;
-        justify-content: space-between;
-        font-size: 0.84rem;
-        color: var(--text-secondary);
+        text-transform: uppercase;
         margin-bottom: 4px;
     }
 
-    .prob-num {
-        font-family: 'Fira Code', monospace;
-        font-variant-numeric: tabular-nums;
+    .app-title {
+        font-size: 1.65rem;
         font-weight: 600;
-        color: var(--text-primary);
+        letter-spacing: -0.025em;
+        color: var(--ink);
+        margin: 0;
+        line-height: 1.2;
     }
 
-    .prob-track {
-        width: 100%;
-        height: 9px;
-        background: #0F172A;
-        border-radius: 999px;
-        overflow: hidden;
-        border: 1px solid rgba(148, 163, 184, 0.16);
+    .app-meta {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.78rem;
+        color: var(--ink-muted);
     }
 
-    .prob-fill {
-        height: 100%;
-        border-radius: 999px;
-        transition: width 220ms ease-out;
-    }
-
-    .crisp-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-        gap: 12px;
-        margin-bottom: 18px;
-    }
-
-    .crisp-card {
-        background: var(--bg-card);
-        border: 1px solid var(--border-subtle);
-        border-top: 3px solid var(--accent-emerald);
+    /* Panel Instrumen Utama (Polestar style) */
+    .readout-card {
+        background: var(--surface);
+        border: 1px solid var(--line);
         border-radius: 10px;
+        padding: 26px 28px;
+    }
+
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+
+    .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .readout-headline {
+        font-size: 1.75rem;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        color: var(--ink);
+        margin: 12px 0 6px 0;
+        line-height: 1.22;
+    }
+
+    .readout-summary {
+        font-size: 0.94rem;
+        color: var(--ink-secondary);
+        line-height: 1.55;
+        margin: 0 0 22px 0;
+    }
+
+    /* Strip Spesifikasi Horizontal dengan garis vertikal tipis */
+    .spec-strip {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        padding: 14px 0;
+        margin: 20px 0;
+        gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+        .spec-strip {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    .spec-item {
+        padding-right: 10px;
+        border-right: 1px solid var(--line);
+    }
+
+    .spec-item:last-child {
+        border-right: none;
+    }
+
+    .spec-label {
+        font-size: 0.75rem;
+        color: var(--ink-muted);
+        margin-bottom: 4px;
+    }
+
+    .spec-value {
+        font-family: 'JetBrains Mono', monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 1.08rem;
+        font-weight: 600;
+        color: var(--ink);
+    }
+
+    .spec-unit {
+        font-size: 0.78rem;
+        font-weight: 400;
+        color: var(--ink-muted);
+    }
+
+    /* Instrumen Segmen Baterai Linear */
+    .instrument-block {
+        margin: 20px 0;
+    }
+
+    .instrument-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 8px;
+    }
+
+    .instrument-title {
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: var(--ink);
+    }
+
+    .instrument-meta {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.78rem;
+        color: var(--ink-secondary);
+    }
+
+    .seg-bar {
+        display: grid;
+        grid-template-columns: repeat(25, 1fr);
+        gap: 3px;
+        height: 16px;
+        margin-bottom: 7px;
+    }
+
+    .seg-cell {
+        border-radius: 2px;
+        height: 100%;
+    }
+
+    .instrument-legend {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.76rem;
+        color: var(--ink-muted);
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Bar Skala Suhu Minimalis */
+    .temp-track-wrap {
+        position: relative;
+        height: 26px;
+        margin-top: 6px;
+    }
+
+    .temp-track {
+        position: absolute;
+        top: 8px;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--surface-muted);
+        border-radius: 2px;
+    }
+
+    .temp-hot-zone {
+        position: absolute;
+        top: 8px;
+        left: 69.2%;
+        right: 0;
+        height: 4px;
+        background: #FECACA;
+        border-radius: 0 2px 2px 0;
+    }
+
+    .temp-pin {
+        position: absolute;
+        top: 3px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--ink);
+        border: 2.5px solid var(--surface);
+        box-shadow: 0 0 0 1px var(--ink);
+        transform: translateX(-50%);
+    }
+
+    /* Catatan Rekomendasi Tenang */
+    .advice-box {
+        background: var(--surface-muted);
+        border-radius: 8px;
         padding: 14px 16px;
+        margin-top: 18px;
+        font-size: 0.87rem;
+        color: var(--ink-secondary);
+        line-height: 1.55;
     }
 
-    .crisp-step {
-        font-family: 'Fira Code', monospace;
+    /* Daftar Probabilitas Bergaya Tabel Stripe */
+    .prob-table {
+        margin-top: 20px;
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+    }
+
+    .prob-row {
+        display: grid;
+        grid-template-columns: 1.6fr 2fr 58px;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 0;
+        font-size: 0.82rem;
+    }
+
+    .prob-name {
+        color: var(--ink-secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .prob-name-active {
+        color: var(--ink);
+        font-weight: 600;
+    }
+
+    .prob-bar-bg {
+        height: 5px;
+        background: var(--surface-muted);
+        border-radius: 99px;
+        overflow: hidden;
+    }
+
+    .prob-bar-fg {
+        height: 100%;
+        border-radius: 99px;
+    }
+
+    .prob-pct {
+        font-family: 'JetBrains Mono', monospace;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        color: var(--ink-secondary);
+        font-size: 0.78rem;
+    }
+
+    /* Tahapan CRISP-DM Editorial List */
+    .crisp-list {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+        margin-bottom: 24px;
+    }
+
+    @media (max-width: 768px) {
+        .crisp-list {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .crisp-item {
+        background: var(--surface);
+        padding: 18px 20px;
+    }
+
+    .crisp-num {
+        font-family: 'JetBrains Mono', monospace;
         font-size: 0.74rem;
-        color: #6EE7B7;
-        font-weight: 700;
-        letter-spacing: 0.05em;
+        color: var(--ink-muted);
+        margin-bottom: 6px;
     }
 
-    .crisp-title {
-        font-size: 0.98rem;
-        font-weight: 700;
-        color: var(--text-primary);
-        margin: 4px 0 6px 0;
+    .crisp-heading {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--ink);
+        margin-bottom: 5px;
     }
 
-    .crisp-desc {
+    .crisp-body {
         font-size: 0.83rem;
-        color: var(--text-secondary);
-        line-height: 1.48;
+        color: var(--ink-secondary);
+        line-height: 1.5;
         margin: 0;
     }
 
     button:focus-visible, [role="tab"]:focus-visible, input:focus-visible {
-        outline: 2px solid #10B981 !important;
+        outline: 2px solid var(--ink) !important;
         outline-offset: 2px !important;
     }
 
@@ -274,213 +450,168 @@ def get_global_css() -> str:
         }
     }
     </style>
-    """
+    """)
 
 
-def render_topbar_html(model_name: str, brand: str, infra: str) -> str:
-    b_safe = html.escape(brand)
-    i_safe = html.escape(infra)
-    m_safe = html.escape(model_name)
-    return _compact_html(f"""
-    <div class="ev-topbar">
-        <div class="ev-title-group">
-            <div style="display:flex;align-items:center;gap:10px;">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="2" y="7" width="18" height="10" rx="2" ry="2"/>
-                    <line x1="22" y1="11" x2="22" y2="13"/>
-                    <polyline points="11 9 9 12 13 12 11 15"/>
-                </svg>
-                <h1>EV Battery Stress &amp; BMS Telemetry Console</h1>
-            </div>
-            <div class="ev-subtitle">Sistem Deteksi Risiko Termal Pengisian Motor Listrik Indonesia • Metodologi CRISP-DM</div>
+def render_header_html(brand: str, infra: str) -> str:
+    return _compact(f"""
+    <div class="app-header">
+        <div>
+            <div class="app-eyebrow">Diagnostik Baterai Kendaraan Listrik · Indonesia</div>
+            <h1 class="app-title">Kalkulator Beban Termal Pengisian EV</h1>
         </div>
-        <div class="ev-chip-row">
-            <span class="ev-chip">MODEL: {m_safe.upper()} (F1 99.85%)</span>
-            <span class="ev-chip ev-chip-cyan">{b_safe}</span>
-            <span class="ev-chip ev-chip-cyan">{i_safe}</span>
+        <div class="app-meta">
+            {html.escape(brand)} · {html.escape(infra)}
         </div>
     </div>
     """)
 
 
-def render_status_and_kpis_html(
+def render_instrument_readout_html(
     pred_class: str,
     confidence_pct: float,
-    energy_kwh: float,
-    speed_kw: float,
-    c_rate: float,
-    cost_idr: float,
-) -> str:
-    theme = TIER_THEMES[pred_class]
-    return _compact_html(f"""
-    <div class="ev-card" style="background:{theme['surface']}; border: 1.5px solid {theme['border']};">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
-            <div style="display:flex;align-items:center;gap:10px;">
-                {theme['icon_svg']}
-                <div>
-                    <div style="font-family:'Fira Code',monospace;font-size:0.78rem;font-weight:700;color:{theme['accent']};letter-spacing:0.05em;">
-                        {theme['short']}
-                    </div>
-                    <div style="font-size:1.22rem;font-weight:700;color:#F8FAFC;margin-top:2px;">
-                        {theme['label']}
-                    </div>
-                </div>
-            </div>
-            <div style="background:rgba(15,23,42,0.75);border:1px solid {theme['border']};border-radius:8px;padding:6px 12px;text-align:right;">
-                <div style="font-size:0.7rem;color:#94A3B8;text-transform:uppercase;">Keyakinan Model</div>
-                <div style="font-family:'Fira Code',monospace;font-size:1.05rem;font-weight:700;color:{theme['accent']};">
-                    {confidence_pct:.1f}%
-                </div>
-            </div>
-        </div>
-        <p style="color:#E2E8F0;font-size:0.89rem;line-height:1.52;margin:12px 0 4px 0;">
-            <strong style="color:#F8FAFC;">Rekomendasi BMS:</strong> {theme['advice']}
-        </p>
-    </div>
-    <div class="ev-kpi-grid">
-        <div class="ev-kpi-box">
-            <div class="ev-kpi-label">Energi Pengisian</div>
-            <div class="ev-kpi-val">{energy_kwh:.2f} <span style="font-size:0.82rem;color:#94A3B8;">kWh</span></div>
-            <div class="ev-kpi-sub">Termasuk +10% loss AC-DC</div>
-        </div>
-        <div class="ev-kpi-box">
-            <div class="ev-kpi-label">Daya Cas Efektif</div>
-            <div class="ev-kpi-val">{speed_kw:.2f} <span style="font-size:0.82rem;color:#94A3B8;">kW</span></div>
-            <div class="ev-kpi-sub">Laju transfer energi rata-rata</div>
-        </div>
-        <div class="ev-kpi-box">
-            <div class="ev-kpi-label">Effective C-Rate</div>
-            <div class="ev-kpi-val">{c_rate:.2f} <span style="font-size:0.82rem;color:#94A3B8;">C</span></div>
-            <div class="ev-kpi-sub">Rasio arus terhadap kapasitas</div>
-        </div>
-        <div class="ev-kpi-box">
-            <div class="ev-kpi-label">Estimasi Biaya</div>
-            <div class="ev-kpi-val">Rp {int(cost_idr):,}</div>
-            <div class="ev-kpi-sub">Tarif sesi infrastruktur</div>
-        </div>
-    </div>
-    """)
-
-
-def render_battery_and_thermal_svg_html(
+    classes: list[str],
+    probs: list[float],
     init_soc: float,
     final_soc: float,
     battery_cap: float,
     soh_pct: float,
+    energy_kwh: float,
+    speed_kw: float,
+    c_rate: float,
+    cost_idr: float,
     ambient_temp: float,
-    thermal_idx: float,
-    pred_class: str,
 ) -> str:
-    """Visualisasi indikator baterai SVG (Initial -> Final SoC) & meteran risiko panas."""
-    theme = TIER_THEMES[pred_class]
+    prof = TIER_PROFILES[pred_class]
     delta_soc = max(final_soc - init_soc, 0.0)
-    init_w = max(min(init_soc, 100.0), 0.0) * 2.36
-    gain_w = max(min(delta_soc, 100.0 - init_soc), 0.0) * 2.36
-    init_color = "#EF4444" if init_soc < 12.0 else "#38BDF8"
-    low_soc_note = "DEEP DISCHARGE (<12%)" if init_soc < 12.0 else "SoC Awal Aman"
 
-    # Posisi penunjuk meteran risiko termal (0 - 100 -> koordinat X pada bar 260px)
-    temp_norm = min(max((ambient_temp - 24.0) / 13.0, 0.0), 1.0)
-    risk_pos = int((0.55 * (theme["risk_score"] / 100.0) + 0.45 * temp_norm) * 244) + 18
+    # Bangun 25 segmen bar baterai presisi (tiap segmen = 4% SoC)
+    segments = []
+    init_seg_color = "#B91C1C" if init_soc < 12.0 else "#27272A"
+    for i in range(25):
+        seg_mid = (i + 0.5) * 4.0
+        if seg_mid <= init_soc:
+            bg = init_seg_color
+        elif seg_mid <= final_soc:
+            bg = prof["color"]
+        else:
+            bg = "#EBEAE4"
+        segments.append(f'<div class="seg-cell" style="background:{bg};"></div>')
+    seg_html = "".join(segments)
 
-    return _compact_html(f"""
-    <div class="ev-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <span style="font-size:0.84rem;font-weight:700;color:#F8FAFC;letter-spacing:0.03em;">
-                INDIKATOR PENGISIAN SEL BATERAI ({battery_cap:.2f} kWh • SoH {soh_pct:.1f}%)
+    # Posisi pin suhu pada rentang 24°C - 37°C
+    temp_pct = min(max((ambient_temp - 24.0) / 13.0, 0.0), 1.0) * 100.0
+    temp_note = "Zona panas (>33°C)" if ambient_temp >= 33.0 else ("Hangat" if ambient_temp >= 30.5 else "Sejuk / ideal")
+
+    # Baris probabilitas 4 kelas bergaya tabel minimalis
+    prob_rows = []
+    for cls_name, p in zip(classes, probs):
+        p_pct = p * 100.0
+        is_active = cls_name == pred_class
+        short_title = cls_name.replace(" - ", " · ")
+        name_cls = "prob-name prob-name-active" if is_active else "prob-name"
+        bar_color = prof["color"] if is_active else "#D4D3CC"
+        prob_rows.append(
+            f'<div class="prob-row">'
+            f'<div class="{name_cls}">{html.escape(short_title)}</div>'
+            f'<div class="prob-bar-bg"><div class="prob-bar-fg" style="width:{max(p_pct, 0.6):.1f}%;background:{bar_color};"></div></div>'
+            f'<div class="prob-pct">{p_pct:.1f}%</div>'
+            f'</div>'
+        )
+
+    return _compact(f"""
+    <div class="readout-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span class="status-pill" style="background:{prof['soft_bg']};color:{prof['color']};">
+                <span class="status-dot" style="background:{prof['color']};"></span>
+                {prof['code']} · Keyakinan {confidence_pct:.1f}%
             </span>
-            <span style="font-family:'Fira Code',monospace;font-size:0.76rem;color:{init_color};font-weight:600;">
-                {low_soc_note}
+            <span style="font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:#71717A;">
+                Kapasitas {battery_cap:.2f} kWh · SoH {soh_pct:.1f}%
             </span>
         </div>
-        <svg viewBox="0 0 290 64" width="100%" height="68" role="img" aria-label="Visualisasi pengisian baterai dari {init_soc:.1f}% ke {final_soc:.1f}%">
-            <rect x="6" y="10" width="248" height="44" rx="8" fill="#0B1120" stroke="#475569" stroke-width="2"/>
-            <rect x="256" y="23" width="9" height="18" rx="3" fill="#475569"/>
-            <rect x="12" y="16" width="{init_w:.1f}" height="32" rx="4" fill="{init_color}"/>
-            <rect x="{12 + init_w:.1f}" y="16" width="{gain_w:.1f}" height="32" rx="4" fill="#10B981" fill-opacity="0.88"/>
-            <line x1="71" y1="12" x2="71" y2="52" stroke="#1E293B" stroke-width="1.5" stroke-dasharray="3,2"/>
-            <line x1="130" y1="12" x2="130" y2="52" stroke="#1E293B" stroke-width="1.5" stroke-dasharray="3,2"/>
-            <line x1="189" y1="12" x2="189" y2="52" stroke="#1E293B" stroke-width="1.5" stroke-dasharray="3,2"/>
-        </svg>
-        <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:#CBD5E1;margin-top:2px;margin-bottom:16px;">
-            <span>Awal: <strong style="font-family:'Fira Code',monospace;color:{init_color};">{init_soc:.1f}%</strong></span>
-            <span>Penambahan: <strong style="font-family:'Fira Code',monospace;color:#10B981;">+{delta_soc:.1f}%</strong></span>
-            <span>Target Akhir: <strong style="font-family:'Fira Code',monospace;color:#F8FAFC;">{final_soc:.1f}%</strong></span>
-        </div>
-        <div style="border-top:1px solid rgba(148,163,184,0.18);padding-top:14px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <span style="font-size:0.84rem;font-weight:700;color:#F8FAFC;letter-spacing:0.03em;">
-                    METERAN TEKANAN TERMAL &amp; ELEKTROKIMIA
-                </span>
-                <span style="font-family:'Fira Code',monospace;font-size:0.82rem;color:{theme['accent']};font-weight:700;">
-                    {ambient_temp:.1f}°C • Index {thermal_idx:.2f}
-                </span>
+
+        <h2 class="readout-headline">{prof['headline']}</h2>
+        <p class="readout-summary">{prof['summary']}</p>
+
+        <div class="spec-strip">
+            <div class="spec-item">
+                <div class="spec-label">Energi masuk</div>
+                <div class="spec-value">{energy_kwh:.2f} <span class="spec-unit">kWh</span></div>
             </div>
-            <svg viewBox="0 0 280 54" width="100%" height="56" role="img" aria-label="Meteran risiko termal pada suhu {ambient_temp:.1f} derajat Celsius">
-                <defs>
-                    <linearGradient id="thermalGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-color="#10B981"/>
-                        <stop offset="36%" stop-color="#38BDF8"/>
-                        <stop offset="70%" stop-color="#F59E0B"/>
-                        <stop offset="100%" stop-color="#EF4444"/>
-                    </linearGradient>
-                </defs>
-                <rect x="18" y="18" width="244" height="12" rx="6" fill="url(#thermalGrad)"/>
-                <circle cx="{risk_pos}" cy="24" r="9" fill="#0B1120" stroke="{theme['accent']}" stroke-width="3.5"/>
-                <text x="18" y="46" fill="#94A3B8" font-size="9.5" font-family="Fira Code, monospace">24°C Sejuk</text>
-                <text x="112" y="46" fill="#94A3B8" font-size="9.5" font-family="Fira Code, monospace">30°C Normal</text>
-                <text x="206" y="46" fill="#FCA5A5" font-size="9.5" font-family="Fira Code, monospace">33°C+ Panas</text>
-            </svg>
+            <div class="spec-item">
+                <div class="spec-label">Daya rata-rata</div>
+                <div class="spec-value">{speed_kw:.2f} <span class="spec-unit">kW</span></div>
+            </div>
+            <div class="spec-item">
+                <div class="spec-label">Laju arus (C-rate)</div>
+                <div class="spec-value">{c_rate:.2f} <span class="spec-unit">C</span></div>
+            </div>
+            <div class="spec-item">
+                <div class="spec-label">Estimasi biaya</div>
+                <div class="spec-value"><span class="spec-unit">Rp</span> {int(cost_idr):,}</div>
+            </div>
+        </div>
+
+        <div class="instrument-block">
+            <div class="instrument-header">
+                <span class="instrument-title">Rentang pengisian daya (SoC)</span>
+                <span class="instrument-meta">+{delta_soc:.1f}% daya ditambahkan</span>
+            </div>
+            <div class="seg-bar" role="img" aria-label="Bar baterai dari {init_soc:.1f}% hingga {final_soc:.1f}%">
+                {seg_html}
+            </div>
+            <div class="instrument-legend">
+                <span>Awal {init_soc:.1f}%{" (Kritis)" if init_soc < 12.0 else ""}</span>
+                <span>Target {final_soc:.1f}%</span>
+            </div>
+        </div>
+
+        <div class="instrument-block" style="margin-top:22px;">
+            <div class="instrument-header">
+                <span class="instrument-title">Suhu lingkungan saat pengisian</span>
+                <span class="instrument-meta">{ambient_temp:.1f} °C · {temp_note}</span>
+            </div>
+            <div class="temp-track-wrap" role="img" aria-label="Indikator suhu {ambient_temp:.1f} derajat Celsius">
+                <div class="temp-track"></div>
+                <div class="temp-hot-zone"></div>
+                <div class="temp-pin" style="left:{temp_pct:.1f}%;"></div>
+            </div>
+            <div class="instrument-legend">
+                <span>24°C</span>
+                <span>30°C</span>
+                <span>33°C batas panas</span>
+                <span>37°C</span>
+            </div>
+        </div>
+
+        <div class="advice-box">
+            <strong style="color:#18181B;font-weight:600;">Saran perawatan:</strong> {prof['advice']}
+        </div>
+
+        <div class="prob-table">
+            <div style="font-size:0.76rem;color:#71717A;margin-bottom:6px;">Rincian probabilitas model (Random Forest)</div>
+            {"".join(prob_rows)}
         </div>
     </div>
     """)
 
 
-def render_probability_bars_html(classes: list[str], probs: list[float]) -> str:
-    rows_html = []
-    for cls_name, p in zip(classes, probs):
-        pct = p * 100.0
-        accent = TIER_THEMES[cls_name]["accent"]
-        rows_html.append(
-            f"""
-            <div class="prob-row">
-                <div class="prob-header">
-                    <span>{html.escape(cls_name)}</span>
-                    <span class="prob-num">{pct:.2f}%</span>
-                </div>
-                <div class="prob-track">
-                    <div class="prob-fill" style="width:{max(pct, 0.8):.2f}%;background:{accent};"></div>
-                </div>
-            </div>
-            """
-        )
-    return _compact_html(
-        '<div class="ev-card">'
-        '<div style="font-size:0.92rem;font-weight:700;color:#F8FAFC;margin-bottom:12px;">'
-        "DISTRIBUSI PROBABILITAS KEYAKINAN MODEL (4 KELAS)"
-        "</div>"
-        + "".join(rows_html)
-        + "</div>"
-    )
-
-
-def render_crisp_dm_cards_html() -> str:
-    stages = [
-        ("TAHAP 1 • BUSINESS", "Business Understanding", "Deteksi dini sesi pengisian berisiko overheat (Tier 4) guna mencegah degradasi katoda baterai EV di iklim tropis."),
-        ("TAHAP 2 • DATA & EDA", "Data Understanding", "Audit 10.000 sesi SPKLU/SPBKLU: 0 missing value, deteksi rasio imbalance 4.7:1, dan pemetaan outlier kecepatan swap."),
-        ("TAHAP 3 • PREPARATION", "Data Preparation & FE", "Split 80:20 anti-leakage, 4 fitur rekayasa (C-Rate, Delta SoC, Thermal Index, Rp/kWh), Extreme IQR Clipping, & SMOTE."),
-        ("TAHAP 4 • MODELING", "Modeling & Tuning", "Adu 3 algoritma (Logistic Regression, Random Forest, HistGradientBoosting) via 5-Fold Stratified CV & Grid/Random Search."),
-        ("TAHAP 5 • EVALUATION", "Evaluation & Error Analysis", "Random Forest unggul (Test Macro F1 = 0.9985, Tier-4 Recall = 100%), hanya 2 prediksi konservatif di ambang 32°C."),
-        ("TAHAP 6 • DEPLOYMENT", "Streamlit Telemetry App", "Aplikasi web real-time dengan sinkronisasi kapasitas baterai otomatis yang menjamin konsistensi fisik input 100%."),
+def render_crisp_dm_editorial_html() -> str:
+    items = [
+        ("01 / Business Understanding", "Tujuan & Risiko Baterai", "Mencegah penurunan umur baterai (SoH) akibat kebiasaan fast-charging saat suhu udara tinggi dan baterai kritis."),
+        ("02 / Data Understanding", "10.000 Sesi Pengisian", "Data telemetri SPKLU, SPBKLU, dan pengisian rumah di 38 provinsi Indonesia tanpa nilai kosong (0 missing value)."),
+        ("03 / Data Preparation", "Rekayasa Fitur & SMOTE", "Pemisahan 80:20 anti-leakage, pembuatan 4 fitur fisik (C-Rate, Delta SoC, Indeks Termal, Rp/kWh), serta penyeimbangan kelas."),
+        ("04 / Modeling & Tuning", "Perbandingan 3 Algoritma", "Menguji Logistic Regression, Random Forest, dan HistGradientBoosting dengan 5-Fold Stratified Cross-Validation."),
+        ("05 / Evaluation", "Akurasi & Analisis Batas", "Random Forest mencapai Macro F1 0,9985 dan Recall 100% pada risiko panas tinggi (Tier 4), dengan hanya 2 selisih di suhu ambang 32°C."),
+        ("06 / Deployment", "Simulasi Konsisten", "Antarmuka kalkulator interaktif yang menyinkronkan kapasitas baterai pabrikan secara otomatis agar input selalu realistis."),
     ]
-    cards = "".join(
-        f"""
-        <div class="crisp-card">
-            <div class="crisp-step">{step}</div>
-            <div class="crisp-title">{title}</div>
-            <p class="crisp-desc">{desc}</p>
-        </div>
-        """
-        for step, title, desc in stages
+    cells = "".join(
+        f'<div class="crisp-item">'
+        f'<div class="crisp-num">{num}</div>'
+        f'<div class="crisp-heading">{title}</div>'
+        f'<p class="crisp-body">{body}</p>'
+        f'</div>'
+        for num, title, body in items
     )
-    return _compact_html(f'<div class="crisp-grid">{cards}</div>')
+    return _compact(f'<div class="crisp-list">{cells}</div>')

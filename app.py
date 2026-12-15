@@ -1,5 +1,6 @@
-"""Aplikasi Deployment Streamlit (Modern EV Dark Mode):
-Prediksi Tingkat Beban Stres Pengisian Baterai Motor Listrik (EV) berbasis CRISP-DM."""
+"""Aplikasi Web Simulasi Beban Termal Pengisian Baterai EV.
+Desain Editorial Minimalist (terinspirasi Polestar, Linear, & Stripe) yang tenang,
+ringkas dalam satu pandangan layar, dan fokus pada kejelasan data."""
 
 from __future__ import annotations
 
@@ -18,12 +19,10 @@ if str(BASE_DIR) not in sys.path:
 
 from src.features import DROPPED_COLUMNS, EVFeatureEngineer, TARGET_COLUMN, build_column_transformer
 from src.ui_components import (
-    get_global_css,
-    render_battery_and_thermal_svg_html,
-    render_crisp_dm_cards_html,
-    render_probability_bars_html,
-    render_status_and_kpis_html,
-    render_topbar_html,
+    get_editorial_css,
+    render_crisp_dm_editorial_html,
+    render_header_html,
+    render_instrument_readout_html,
 )
 
 DATA_PATH = BASE_DIR / "data" / "indonesia_ev_motor_listrik_spklu_enriched.csv"
@@ -32,18 +31,18 @@ META_PATH = BASE_DIR / "models" / "model_metadata.json"
 FIG_DIR = BASE_DIR / "reports" / "figures"
 
 st.set_page_config(
-    page_title="EV BMS Telemetry & Stress Predictor",
+    page_title="Kalkulator Beban Termal Baterai EV",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
-TIER_COLOR_DOMAIN = [
+TIER_DOMAIN = [
     "Tier 1 - Optimal Cold/Home Charging",
     "Tier 2 - Normal Fleet Operating",
     "Tier 3 - Elevated Thermal Load",
     "Tier 4 - Severe Fast-Charge/Overheat Stress",
 ]
-TIER_COLOR_RANGE = ["#10B981", "#38BDF8", "#F59E0B", "#EF4444"]
+TIER_PIGMENTS = ["#15803D", "#1D4ED8", "#B45309", "#B91C1C"]
 
 DEFAULT_TARIFF_PER_KWH = {
     "Home Charging PLN Rumah Tangga": 1550.0,
@@ -53,53 +52,92 @@ DEFAULT_TARIFF_PER_KWH = {
 }
 
 PRESETS = {
-    "Kustom (Atur Manual)": None,
-    "Skenario 1: Aman - Cas Rumah Malam (Tier 1)": {
-        "province": "DI Yogyakarta",
-        "city_tier": "Tier 3 Kota Sedang Nusantara",
-        "vehicle_brand_model": "Gesits Raya G1",
-        "user_segment": "Komuter Harian Pekerja",
-        "charging_infrastructure_type": "Home Charging PLN Rumah Tangga",
-        "payment_method": "Token Listrik Prabayar Rumah",
-        "peak_charging_hour": "Night Home Charging 22:00-05:00",
-        "initial_soc_pct": 24.0,
-        "final_soc_pct": 100.0,
-        "charging_duration_minutes": 165,
-        "ambient_temperature_celsius": 25.2,
-        "daily_travel_distance_km": 42.0,
-        "battery_health_soh_pct": 98.0,
+    "home": {
+        "label": "Contoh: Cas Rumah Malam",
+        "values": {
+            "province": "DI Yogyakarta",
+            "city_tier": "Tier 3 Kota Sedang Nusantara",
+            "vehicle_brand_model": "Gesits Raya G1",
+            "user_segment": "Komuter Harian Pekerja",
+            "charging_infrastructure_type": "Home Charging PLN Rumah Tangga",
+            "payment_method": "Token Listrik Prabayar Rumah",
+            "peak_charging_hour": "Night Home Charging 22:00-05:00",
+            "initial_soc_pct": 24.0,
+            "final_soc_pct": 100.0,
+            "charging_duration_minutes": 165,
+            "ambient_temperature_celsius": 25.2,
+            "daily_travel_distance_km": 42.0,
+            "battery_health_soh_pct": 98.0,
+        },
     },
-    "Skenario 2: Normal - Tukar Baterai SPBKLU (Tier 2)": {
-        "province": "DKI Jakarta",
-        "city_tier": "Tier 1 Metropolitan Jabodetabek & Surabaya",
-        "vehicle_brand_model": "Smoot Zuzu Battery-Swap",
-        "user_segment": "Driver Ojek Online Komersial",
-        "charging_infrastructure_type": "SPBKLU Battery Swap Station",
-        "payment_method": "Langganan Kuota Swap Baterai",
-        "peak_charging_hour": "Evening Peak 17:00-21:00",
-        "initial_soc_pct": 25.0,
-        "final_soc_pct": 99.0,
-        "charging_duration_minutes": 2,
-        "ambient_temperature_celsius": 28.8,
-        "daily_travel_distance_km": 115.0,
-        "battery_health_soh_pct": 94.5,
+    "swap": {
+        "label": "Contoh: Tukar Baterai Harian",
+        "values": {
+            "province": "DKI Jakarta",
+            "city_tier": "Tier 1 Metropolitan Jabodetabek & Surabaya",
+            "vehicle_brand_model": "Smoot Zuzu Battery-Swap",
+            "user_segment": "Driver Ojek Online Komersial",
+            "charging_infrastructure_type": "SPBKLU Battery Swap Station",
+            "payment_method": "Langganan Kuota Swap Baterai",
+            "peak_charging_hour": "Evening Peak 17:00-21:00",
+            "initial_soc_pct": 25.0,
+            "final_soc_pct": 99.0,
+            "charging_duration_minutes": 2,
+            "ambient_temperature_celsius": 28.8,
+            "daily_travel_distance_km": 115.0,
+            "battery_health_soh_pct": 94.5,
+        },
     },
-    "Skenario 3: Kritis - Fast Charge Siang Terik (Tier 4)": {
-        "province": "Jawa Timur",
-        "city_tier": "Tier 1 Metropolitan Jabodetabek & Surabaya",
-        "vehicle_brand_model": "Polytron Fox-R",
-        "user_segment": "Driver Ojek Online Komersial",
-        "charging_infrastructure_type": "SPKLU Fast Charging Publik",
-        "payment_method": "PLN Mobile E-Wallet",
-        "peak_charging_hour": "Afternoon Commute 12:00-15:00",
-        "initial_soc_pct": 7.0,
-        "final_soc_pct": 92.5,
-        "charging_duration_minutes": 48,
-        "ambient_temperature_celsius": 34.8,
-        "daily_travel_distance_km": 145.0,
-        "battery_health_soh_pct": 90.5,
+    "fast_hot": {
+        "label": "Contoh: Fast Charging Siang Terik",
+        "values": {
+            "province": "Jawa Timur",
+            "city_tier": "Tier 1 Metropolitan Jabodetabek & Surabaya",
+            "vehicle_brand_model": "Polytron Fox-R",
+            "user_segment": "Driver Ojek Online Komersial",
+            "charging_infrastructure_type": "SPKLU Fast Charging Publik",
+            "payment_method": "PLN Mobile E-Wallet",
+            "peak_charging_hour": "Afternoon Commute 12:00-15:00",
+            "initial_soc_pct": 7.0,
+            "final_soc_pct": 92.5,
+            "charging_duration_minutes": 48,
+            "ambient_temperature_celsius": 34.8,
+            "daily_travel_distance_km": 145.0,
+            "battery_health_soh_pct": 90.5,
+        },
     },
 }
+
+
+def style_editorial_chart(chart: alt.Chart) -> alt.Chart:
+    """Menyelaraskan tampilan grafik Altair dengan permukaan putih matte dan tipografi halaman."""
+    return (
+        chart.configure(background="#FFFFFF")
+        .configure_view(strokeWidth=0)
+        .configure_axis(
+            gridColor="#EFECE6",
+            domainColor="#D4D3CC",
+            tickColor="#D4D3CC",
+            labelColor="#52525B",
+            titleColor="#18181B",
+            labelFontSize=11,
+            titleFontSize=12,
+            titleFontWeight=500,
+        )
+        .configure_legend(
+            labelColor="#52525B",
+            titleColor="#18181B",
+            labelFontSize=11,
+            titleFontSize=11,
+            orient="bottom",
+        )
+        .configure_title(
+            color="#18181B",
+            fontSize=13,
+            fontWeight=600,
+            anchor="start",
+        )
+    )
 
 
 @st.cache_resource
@@ -140,78 +178,69 @@ def load_dataset() -> pd.DataFrame:
     return pd.read_csv(DATA_PATH)
 
 
-def apply_preset():
-    preset = PRESETS.get(st.session_state["preset_selector"])
-    if preset:
-        for k, v in preset.items():
-            st.session_state[k] = v
+def set_preset(preset_key: str):
+    for k, v in PRESETS[preset_key]["values"].items():
+        st.session_state[k] = v
 
 
 def init_state():
-    defaults = PRESETS["Skenario 2: Normal - Tukar Baterai SPBKLU (Tier 2)"]
-    for k, v in defaults.items():
+    for k, v in PRESETS["swap"]["values"].items():
         if k not in st.session_state:
             st.session_state[k] = v
 
 
-def render_sidebar_controls(ui_opts: dict) -> dict:
-    with st.sidebar:
-        st.markdown(
-            '<div style="font-size:1.05rem;font-weight:700;color:#F8FAFC;margin-bottom:2px;">Panel Kontrol Telemetri</div>'
-            '<div style="font-size:0.78rem;color:#94A3B8;margin-bottom:12px;">Atur parameter kendaraan &amp; sesi pengisian</div>',
-            unsafe_allow_html=True,
-        )
-        st.selectbox(
-            "Preset Skenario Demo",
-            options=list(PRESETS.keys()),
-            index=2,
-            key="preset_selector",
-            on_change=apply_preset,
-            help="Pilih skenario siap pakai untuk demo cepat saat presentasi.",
-        )
+def render_simulator_tab(pipeline, ui_opts: dict):
+    # Baris tombol contoh cepat (1 klik tanpa scroll)
+    b_col1, b_col2, b_col3, _ = st.columns([1.05, 1.15, 1.25, 1.3])
+    b_col1.button(PRESETS["home"]["label"], on_click=set_preset, args=("home",), use_container_width=True)
+    b_col2.button(PRESETS["swap"]["label"], on_click=set_preset, args=("swap",), use_container_width=True)
+    b_col3.button(PRESETS["fast_hot"]["label"], on_click=set_preset, args=("fast_hot",), use_container_width=True)
 
-        st.divider()
-        st.caption("1. PROFIL KENDARAAN & PENGGUNA")
-        brand = st.selectbox("Merek & Tipe Motor", ui_opts["vehicle_brands"], key="vehicle_brand_model")
-        battery_cap = float(ui_opts["brand_capacity_kwh"][brand])
-        default_eff = float(ui_opts["brand_efficiency_kwh_per_km"][brand])
-        st.caption(f"Spesifikasi Pabrikan: **{battery_cap:.2f} kWh** • **{default_eff:.4f} kWh/km**")
+    col_ctrl, col_readout = st.columns([0.95, 1.35], gap="large")
 
-        user_seg = st.selectbox("Segmen Pengguna", ui_opts["user_segments"], key="user_segment")
-        province = st.selectbox("Provinsi", ui_opts["provinces"], key="province")
-        city_tier = st.selectbox("Kelas Kota (City Tier)", ui_opts["city_tiers"], key="city_tier")
-        daily_km = st.slider("Jarak Tempuh Harian (km)", 15.0, 180.0, step=1.0, key="daily_travel_distance_km")
-        soh_pct = st.slider("Kesehatan Baterai / SoH (%)", 84.5, 100.0, step=0.5, key="battery_health_soh_pct")
+    with col_ctrl:
+        with st.container(border=True):
+            st.markdown("**Parameter pengisian**")
+            brand = st.selectbox("Merek & model motor", ui_opts["vehicle_brands"], key="vehicle_brand_model")
+            battery_cap = float(ui_opts["brand_capacity_kwh"][brand])
+            default_eff = float(ui_opts["brand_efficiency_kwh_per_km"][brand])
+            st.caption(f"Spesifikasi: {battery_cap:.2f} kWh · efisiensi {default_eff:.4f} kWh/km")
 
-        st.divider()
-        st.caption("2. PARAMETER PENGISIAN & CUACA")
-        infra = st.selectbox("Infrastruktur Pengisian", ui_opts["infrastructure_types"], key="charging_infrastructure_type")
-        peak_hour = st.selectbox("Waktu Pengisian", ui_opts["peak_hours"], key="peak_charging_hour")
-        payment = st.selectbox("Metode Pembayaran", ui_opts["payment_methods"], key="payment_method")
-        ambient_temp = st.slider("Suhu Udara Lingkungan (°C)", 24.0, 37.0, step=0.1, key="ambient_temperature_celsius")
-        init_soc = st.slider("Baterai Awal / Initial SoC (%)", 5.0, 35.0, step=0.5, key="initial_soc_pct")
-        final_soc = st.slider("Target Baterai Akhir / Final SoC (%)", 85.0, 100.0, step=0.5, key="final_soc_pct")
-        duration_min = st.number_input("Durasi Pengisian / Swap (Menit)", 1, 240, step=1, key="charging_duration_minutes")
+            infra = st.selectbox("Tempat pengisian", ui_opts["infrastructure_types"], key="charging_infrastructure_type")
+            peak_hour = st.selectbox("Waktu pengisian", ui_opts["peak_hours"], key="peak_charging_hour")
+            ambient_temp = st.slider("Suhu udara sekitar (°C)", 24.0, 37.0, step=0.1, key="ambient_temperature_celsius")
 
-        soc_delta = max(final_soc - init_soc, 1.0)
-        auto_energy = round(1.10 * battery_cap * (soc_delta / 100.0), 2)
-        auto_speed = round(auto_energy / (float(duration_min) / 60.0), 2)
-        auto_cost = 12000.0 if infra == "SPBKLU Battery Swap Station" else float(
-            max(2500, min(14000, round((auto_energy * DEFAULT_TARIFF_PER_KWH.get(infra, 2500.0)) / 100.0) * 100))
-        )
+            s1, s2 = st.columns(2)
+            init_soc = s1.slider("Baterai awal (%)", 5.0, 35.0, step=0.5, key="initial_soc_pct")
+            final_soc = s2.slider("Target akhir (%)", 85.0, 100.0, step=0.5, key="final_soc_pct")
 
-        with st.expander("Kalibrasi Daya & Biaya Lanjutan (Opsional)"):
-            manual = st.checkbox("Override kalkulasi otomatis", value=False)
-            if manual:
-                energy_kwh = st.number_input("Energi Terpakai (kWh)", 0.5, 5.0, float(auto_energy), 0.05)
-                eff_speed_kw = st.number_input("Daya Efektif (kW)", 0.3, 105.0, float(auto_speed), 0.1)
-                cost_idr = st.number_input("Biaya Sesi (Rp)", 2500.0, 20000.0, float(auto_cost), 500.0)
-                eff_kwh_km = st.number_input("Konsumsi (kWh/km)", 0.020, 0.045, float(default_eff), 0.001, format="%.4f")
-            else:
-                energy_kwh, eff_speed_kw, cost_idr, eff_kwh_km = auto_energy, auto_speed, auto_cost, default_eff
-                st.caption("Dihitung otomatis sesuai fisika kapasitas baterai (+10% AC-DC loss).")
+            duration_min = st.number_input("Durasi pengisian / tukar baterai (menit)", 1, 240, step=1, key="charging_duration_minutes")
 
-    return {
+            soc_delta = max(final_soc - init_soc, 1.0)
+            auto_energy = round(1.10 * battery_cap * (soc_delta / 100.0), 2)
+            auto_speed = round(auto_energy / (float(duration_min) / 60.0), 2)
+            auto_cost = 12000.0 if infra == "SPBKLU Battery Swap Station" else float(
+                max(2500, min(14000, round((auto_energy * DEFAULT_TARIFF_PER_KWH.get(infra, 2500.0)) / 100.0) * 100))
+            )
+
+            with st.expander("Konteks lokasi, pengguna & kalibrasi daya"):
+                user_seg = st.selectbox("Segmen pengguna", ui_opts["user_segments"], key="user_segment")
+                province = st.selectbox("Provinsi", ui_opts["provinces"], key="province")
+                city_tier = st.selectbox("Kategori wilayah", ui_opts["city_tiers"], key="city_tier")
+                payment = st.selectbox("Metode pembayaran", ui_opts["payment_methods"], key="payment_method")
+                daily_km = st.slider("Jarak tempuh harian (km)", 15.0, 180.0, step=1.0, key="daily_travel_distance_km")
+                soh_pct = st.slider("Kesehatan baterai / SoH (%)", 84.5, 100.0, step=0.5, key="battery_health_soh_pct")
+
+                manual = st.checkbox("Sesuaikan angka daya & biaya secara manual", value=False)
+                if manual:
+                    energy_kwh = st.number_input("Energi masuk (kWh)", 0.5, 5.0, float(auto_energy), 0.05)
+                    eff_speed_kw = st.number_input("Daya rata-rata (kW)", 0.3, 105.0, float(auto_speed), 0.1)
+                    cost_idr = st.number_input("Biaya sesi (Rp)", 2500.0, 20000.0, float(auto_cost), 500.0)
+                    eff_kwh_km = st.number_input("Konsumsi (kWh/km)", 0.020, 0.045, float(default_eff), 0.001, format="%.4f")
+                else:
+                    energy_kwh, eff_speed_kw, cost_idr, eff_kwh_km = auto_energy, auto_speed, auto_cost, default_eff
+
+    row_dict = {
         "province": province,
         "city_tier": city_tier,
         "vehicle_brand_model": brand,
@@ -232,214 +261,198 @@ def render_sidebar_controls(ui_opts: dict) -> dict:
         "effective_charging_speed_kw": float(eff_speed_kw),
     }
 
+    with col_readout:
+        if final_soc <= init_soc:
+            st.error("Target baterai akhir harus lebih tinggi dibandingkan persentase baterai awal.")
+            return
 
-def render_eda_tab(df: pd.DataFrame):
-    st.markdown("#### Alur Kerja End-to-End CRISP-DM")
-    st.markdown(render_crisp_dm_cards_html(), unsafe_allow_html=True)
+        input_df = pd.DataFrame([row_dict])[ui_opts["feature_columns_order"]]
+        eng_df = EVFeatureEngineer().transform(input_df)
+        pred_class = pipeline.predict(input_df)[0]
+        pred_proba = list(pipeline.predict_proba(input_df)[0])
+        classes = list(pipeline.classes_)
+        top_conf = max(pred_proba) * 100.0
 
-    st.markdown("#### Eksplorasi Interaktif Dataset Telemetri EV (10.000 Sesi)")
+        st.markdown(
+            render_instrument_readout_html(
+                pred_class=pred_class,
+                confidence_pct=top_conf,
+                classes=classes,
+                probs=pred_proba,
+                init_soc=row_dict["initial_soc_pct"],
+                final_soc=row_dict["final_soc_pct"],
+                battery_cap=battery_cap,
+                soh_pct=row_dict["battery_health_soh_pct"],
+                energy_kwh=row_dict["energy_consumed_kwh"],
+                speed_kw=row_dict["effective_charging_speed_kw"],
+                c_rate=float(eng_df["c_rate_effective"].iloc[0]),
+                cost_idr=row_dict["charging_cost_idr"],
+                ambient_temp=row_dict["ambient_temperature_celsius"],
+            ),
+            unsafe_allow_html=True,
+        )
+
+
+def render_data_tab(df: pd.DataFrame):
+    st.markdown("##### Ringkasan tahapan proyek (CRISP-DM)")
+    st.markdown(render_crisp_dm_editorial_html(), unsafe_allow_html=True)
+
+    st.markdown("##### Eksplorasi data pengisian motor listrik")
     f1, f2 = st.columns(2)
-    sel_brands = f1.multiselect("Filter Merek Motor", sorted(df["vehicle_brand_model"].unique()), default=sorted(df["vehicle_brand_model"].unique()))
-    sel_infras = f2.multiselect("Filter Infrastruktur Pengisian", sorted(df["charging_infrastructure_type"].unique()), default=sorted(df["charging_infrastructure_type"].unique()))
+    brands = sorted(df["vehicle_brand_model"].unique())
+    infras = sorted(df["charging_infrastructure_type"].unique())
+    sel_b = f1.multiselect("Merek motor", brands, default=brands)
+    sel_i = f2.multiselect("Jenis infrastruktur", infras, default=infras)
 
-    sub = df[df["vehicle_brand_model"].isin(sel_brands) & df["charging_infrastructure_type"].isin(sel_infras)]
+    sub = df[df["vehicle_brand_model"].isin(sel_b) & df["charging_infrastructure_type"].isin(sel_i)]
     if sub.empty:
-        st.warning("Tidak ada data yang cocok dengan filter. Pilih minimal satu merek dan infrastruktur.")
+        st.warning("Pilih minimal satu merek motor dan satu jenis infrastruktur untuk melihat grafik.")
         return
 
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Sesi Terfilter", f"{len(sub):,}")
-    k2.metric("Rata-rata Suhu Ambien", f"{sub['ambient_temperature_celsius'].mean():.1f} °C")
-    k3.metric("Rata-rata Kesehatan Baterai", f"{sub['battery_health_soh_pct'].mean():.1f}%")
-    tier4_pct = (sub[TARGET_COLUMN] == "Tier 4 - Severe Fast-Charge/Overheat Stress").mean() * 100
-    k4.metric("Proporsi Risiko Kritis (Tier 4)", f"{tier4_pct:.1f}%")
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Jumlah sesi", f"{len(sub):,}")
+    m2.metric("Rata-rata suhu", f"{sub['ambient_temperature_celsius'].mean():.1f} °C")
+    m3.metric("Rata-rata SoH baterai", f"{sub['battery_health_soh_pct'].mean():.1f}%")
+    m4.metric("Sesi risiko tinggi (Tier 4)", f"{(sub[TARGET_COLUMN] == TIER_DOMAIN[3]).mean() * 100:.1f}%")
 
-    c_left, c_right = st.columns(2)
-    with c_left:
-        infra_agg = sub.groupby(["charging_infrastructure_type", TARGET_COLUMN]).size().reset_index(name="jumlah")
-        chart_infra = (
-            alt.Chart(infra_agg)
-            .mark_bar(cornerRadiusEnd=3)
-            .encode(
-                x=alt.X("jumlah:Q", title="Jumlah Sesi", stack="normalize", axis=alt.Axis(format="%")),
-                y=alt.Y("charging_infrastructure_type:N", title=None),
-                color=alt.Color(f"{TARGET_COLUMN}:N", title="Stress Tier", scale=alt.Scale(domain=TIER_COLOR_DOMAIN, range=TIER_COLOR_RANGE)),
-                tooltip=["charging_infrastructure_type", TARGET_COLUMN, "jumlah"],
+    c1, c2 = st.columns(2, gap="medium")
+    with c1:
+        with st.container(border=True):
+            agg = sub.groupby(["charging_infrastructure_type", TARGET_COLUMN]).size().reset_index(name="sesi")
+            ch1 = (
+                alt.Chart(agg)
+                .mark_bar(cornerRadiusEnd=2)
+                .encode(
+                    x=alt.X("sesi:Q", stack="normalize", title="Proporsi sesi", axis=alt.Axis(format="%")),
+                    y=alt.Y("charging_infrastructure_type:N", title=None),
+                    color=alt.Color(f"{TARGET_COLUMN}:N", title="Kategori beban", scale=alt.Scale(domain=TIER_DOMAIN, range=TIER_PIGMENTS)),
+                    tooltip=["charging_infrastructure_type", TARGET_COLUMN, "sesi"],
+                )
+                .properties(height=270, title="Distribusi beban termal per infrastruktur")
             )
-            .properties(height=280, title="Proporsi Stress Tier per Infrastruktur")
-        )
-        st.altair_chart(chart_infra, use_container_width=True)
+            st.altair_chart(style_editorial_chart(ch1), use_container_width=True)
 
-    with c_right:
-        samp = sub.sample(min(900, len(sub)), random_state=42)
-        chart_scatter = (
-            alt.Chart(samp)
-            .mark_circle(size=48, opacity=0.78)
-            .encode(
-                x=alt.X("ambient_temperature_celsius:Q", title="Suhu Udara (°C)", scale=alt.Scale(domain=[23.5, 37.0])),
-                y=alt.Y("initial_soc_pct:Q", title="Initial SoC (%)", scale=alt.Scale(domain=[4.0, 36.0])),
-                color=alt.Color(f"{TARGET_COLUMN}:N", title="Stress Tier", scale=alt.Scale(domain=TIER_COLOR_DOMAIN, range=TIER_COLOR_RANGE)),
-                tooltip=["vehicle_brand_model", "charging_infrastructure_type", "ambient_temperature_celsius", "initial_soc_pct", TARGET_COLUMN],
+    with c2:
+        with st.container(border=True):
+            samp = sub.sample(min(850, len(sub)), random_state=42)
+            ch2 = (
+                alt.Chart(samp)
+                .mark_circle(size=44, opacity=0.72)
+                .encode(
+                    x=alt.X("ambient_temperature_celsius:Q", title="Suhu udara (°C)", scale=alt.Scale(domain=[23.5, 37.0])),
+                    y=alt.Y("initial_soc_pct:Q", title="Baterai awal / SoC (%)", scale=alt.Scale(domain=[4.0, 36.0])),
+                    color=alt.Color(f"{TARGET_COLUMN}:N", title="Kategori beban", scale=alt.Scale(domain=TIER_DOMAIN, range=TIER_PIGMENTS)),
+                    tooltip=["vehicle_brand_model", "charging_infrastructure_type", "ambient_temperature_celsius", "initial_soc_pct", TARGET_COLUMN],
+                )
+                .properties(height=270, title="Peta suhu udara terhadap sisa baterai awal")
             )
-            .properties(height=280, title="Interaksi Suhu Udara vs Initial SoC (Pola Non-Linear)")
-        )
-        st.altair_chart(chart_scatter, use_container_width=True)
+            st.altair_chart(style_editorial_chart(ch2), use_container_width=True)
 
-    with st.expander("Lihat Sampel Tabel Dataset & Grafik Statis Laporan"):
+    with st.expander("Tampilkan cuplikan tabel data mentah (25 baris pertama)"):
         st.dataframe(sub.head(25), use_container_width=True)
-        g1, g2 = st.columns(2)
-        if (FIG_DIR / "01_target_distribution.png").exists():
-            g1.image(str(FIG_DIR / "01_target_distribution.png"), caption="Distribusi Kelas Target (Rasio Imbalance 4.7:1)")
-        if (FIG_DIR / "03_outliers_and_infra.png").exists():
-            g2.image(str(FIG_DIR / "03_outliers_and_infra.png"), caption="Analisis Outlier Kecepatan Swap SPBKLU")
 
 
-def render_eval_tab(meta: dict):
-    st.markdown("#### Perbandingan 3 Algoritma Machine Learning (5-Fold Stratified CV + SMOTE)")
-    comp_rows, chart_rows = [], []
+def render_evaluation_tab(meta: dict):
+    st.markdown("##### Perbandingan tiga algoritma Machine Learning")
+    rows, plot_rows = [], []
     for r in meta["models_comparison"]:
         ci = r["test_macro_f1_ci95"]
-        comp_rows.append({
-            "Algoritma": r["model_name"],
-            "Metode Tuning": r["tuning_method"],
-            "CV Macro F1 (Default)": r["untuned_cv_macro_f1"],
+        rows.append({
+            "Model": r["model_name"],
+            "Pencarian Parameter": r["tuning_method"],
+            "CV Macro F1 (Awal)": r["untuned_cv_macro_f1"],
             "CV Macro F1 (Tuned)": r["tuned_cv_macro_f1"],
-            "Test Accuracy": r["test_accuracy"],
-            "Test Macro F1": r["test_macro_f1"],
-            "95% Bootstrap CI": f"[{ci[0]:.4f}, {ci[1]:.4f}]",
-            "Tier 4 (Severe) Recall": r["tier4_severe_recall"],
-            "Latensi (ms/baris)": r["inference_ms_per_row"],
+            "Akurasi Uji": r["test_accuracy"],
+            "Macro F1 Uji": r["test_macro_f1"],
+            "Rentang 95% CI": f"{ci[0]:.4f} – {ci[1]:.4f}",
+            "Recall Tier 4": r["tier4_severe_recall"],
         })
-        for metric_lbl, val in [
-            ("5-Fold CV Macro F1", r["tuned_cv_macro_f1"]),
-            ("Holdout Test Macro F1", r["test_macro_f1"]),
-            ("Tier-4 Severe Recall", r["tier4_severe_recall"]),
+        for lbl, val in [
+            ("CV Macro F1", r["tuned_cv_macro_f1"]),
+            ("Test Macro F1", r["test_macro_f1"]),
+            ("Recall Tier 4", r["tier4_severe_recall"]),
         ]:
-            chart_rows.append({"Algoritma": r["model_name"], "Metrik": metric_lbl, "Skor": val})
+            plot_rows.append({"Model": r["model_name"], "Metrik": lbl, "Skor": val})
 
-    st.dataframe(pd.DataFrame(comp_rows), use_container_width=True)
+    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
-    col_chart, col_imp = st.columns(2)
-    with col_chart:
-        bar_eval = (
-            alt.Chart(pd.DataFrame(chart_rows))
-            .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
-            .encode(
-                x=alt.X("Metrik:N", title=None, axis=alt.Axis(labelAngle=0)),
-                y=alt.Y("Skor:Q", scale=alt.Scale(domain=[0.8, 1.01]), title="Skor (0.80 - 1.00)"),
-                color=alt.Color("Algoritma:N", scale=alt.Scale(range=["#38BDF8", "#10B981", "#F59E0B"])),
-                xOffset="Algoritma:N",
-                tooltip=["Algoritma", "Metrik", alt.Tooltip("Skor:Q", format=".4f")],
+    g1, g2 = st.columns(2, gap="medium")
+    with g1:
+        with st.container(border=True):
+            ch_eval = (
+                alt.Chart(pd.DataFrame(plot_rows))
+                .mark_bar(cornerRadiusTopLeft=2, cornerRadiusTopRight=2)
+                .encode(
+                    x=alt.X("Metrik:N", title=None, axis=alt.Axis(labelAngle=0)),
+                    y=alt.Y("Skor:Q", title="Skor (0,80 – 1,00)", scale=alt.Scale(domain=[0.80, 1.01])),
+                    color=alt.Color("Model:N", scale=alt.Scale(range=["#71717A", "#18181B", "#B45309"])),
+                    xOffset="Model:N",
+                    tooltip=["Model", "Metrik", alt.Tooltip("Skor:Q", format=".4f")],
+                )
+                .properties(height=260, title="Performa model pada 2.000 data uji")
             )
-            .properties(height=280, title="Perbandingan Metrik Utama Pasca-Tuning")
-        )
-        st.altair_chart(bar_eval, use_container_width=True)
+            st.altair_chart(style_editorial_chart(ch_eval), use_container_width=True)
 
-    with col_imp:
-        imp_df = pd.DataFrame(meta["feature_importance"]).query("importance_mean > 0").head(8)
-        bar_imp = (
-            alt.Chart(imp_df)
-            .mark_bar(color="#10B981", cornerRadiusEnd=4)
-            .encode(
-                x=alt.X("importance_mean:Q", title="Penurunan Macro F1 Saat Fitur Diacak"),
-                y=alt.Y("feature:N", sort="-x", title=None),
-                tooltip=["feature", alt.Tooltip("importance_mean:Q", format=".4f")],
+    with g2:
+        with st.container(border=True):
+            imp = pd.DataFrame(meta["feature_importance"]).query("importance_mean > 0").head(6)
+            ch_imp = (
+                alt.Chart(imp)
+                .mark_bar(color="#18181B", cornerRadiusEnd=2)
+                .encode(
+                    x=alt.X("importance_mean:Q", title="Kontribusi terhadap Macro F1"),
+                    y=alt.Y("feature:N", sort="-x", title=None),
+                    tooltip=["feature", alt.Tooltip("importance_mean:Q", format=".4f")],
+                )
+                .properties(height=260, title="Faktor penentu utama (Permutation Importance)")
             )
-            .properties(height=280, title="Permutation Feature Importance (Random Forest)")
-        )
-        st.altair_chart(bar_imp, use_container_width=True)
+            st.altair_chart(style_editorial_chart(ch_imp), use_container_width=True)
 
     err = meta["error_analysis"]
-    st.markdown(f"#### Error Analysis pada Holdout Test Set ({err['total_errors']} Error dari {err['test_samples']:,} Sesi • {err['error_rate_pct']}%)")
-    st.info(
-        "Seluruh sesi kritis **Tier 4 (201 sesi uji)** terdeteksi **100% (0 False Negative)**. "
-        "Hanya terdapat 2 sesi **Tier 3** pada `SPKLU Fast Charging Publik` dengan baterai kritis (~10.4% SoC) "
-        "dan suhu perbatasan transisi (`31.9°C` dan `32.1°C`) yang diprediksi secara konservatif sebagai **Tier 4**."
-    )
-    if err["sample_misclassifications"]:
-        st.dataframe(pd.DataFrame(err["sample_misclassifications"]), use_container_width=True)
-
-    with st.expander("Lihat Confusion Matrix Lengkap Ketiga Model"):
+    with st.container(border=True):
+        st.markdown(f"**Catatan analisis kesalahan ({err['total_errors']} selisih dari {err['test_samples']:,} data uji · {err['error_rate_pct']}%)**")
+        st.write(
+            "Model **Random Forest** berhasil mengenali **100% kasus risiko panas tinggi (Tier 4)** tanpa ada yang terlewat. "
+            "Dua prediksi yang meleset terjadi pada sesi *Fast Charging* dengan baterai sangat tipis (~10,4%) pada suhu perbatasan "
+            "`31,9 °C` dan `32,1 °C` (mendekati ambang panas 33 °C), di mana model memberikan peringatan konservatif ke Tier 4."
+        )
+        if err["sample_misclassifications"]:
+            st.dataframe(pd.DataFrame(err["sample_misclassifications"]), use_container_width=True, hide_index=True)
         if (FIG_DIR / "06_confusion_matrices.png").exists():
-            st.image(str(FIG_DIR / "06_confusion_matrices.png"), caption="Confusion Matrix pada 2.000 Data Uji")
+            with st.expander("Lihat matriks konfusi (Confusion Matrix) ketiga algoritma"):
+                st.image(str(FIG_DIR / "06_confusion_matrices.png"))
 
 
 def main():
-    st.markdown(get_global_css(), unsafe_allow_html=True)
+    st.markdown(get_editorial_css(), unsafe_allow_html=True)
     if not META_PATH.exists():
-        st.error("Metadata model belum ditemukan. Jalankan `python src/train_and_evaluate.py` terlebih dahulu.")
+        st.error("File metadata model belum tersedia. Jalankan `python src/train_and_evaluate.py` terlebih dahulu.")
         return
 
     pipeline, meta = load_artifacts()
     ui_opts = meta["ui_options"]
     init_state()
 
-    row_dict = render_sidebar_controls(ui_opts)
     st.markdown(
-        render_topbar_html(meta["best_model_name"], row_dict["vehicle_brand_model"], row_dict["charging_infrastructure_type"]),
+        render_header_html(
+            brand=st.session_state["vehicle_brand_model"],
+            infra=st.session_state["charging_infrastructure_type"],
+        ),
         unsafe_allow_html=True,
     )
 
-    tab_bms, tab_eda, tab_eval = st.tabs([
-        "Telemetri & Prediksi BMS",
-        "Eksplorasi Data (EDA) & CRISP-DM",
-        "Evaluasi 3 Model & Error Analysis",
+    tab_sim, tab_data, tab_eval = st.tabs([
+        "Simulasi Pengisian",
+        "Data & Metodologi",
+        "Perbandingan Model",
     ])
 
-    with tab_bms:
-        if row_dict["final_soc_pct"] <= row_dict["initial_soc_pct"]:
-            st.error("Validasi Input: Target Baterai Akhir (Final SoC) wajib lebih tinggi dari Baterai Awal (Initial SoC).")
-        else:
-            input_df = pd.DataFrame([row_dict])[ui_opts["feature_columns_order"]]
-            eng_df = EVFeatureEngineer().transform(input_df)
-            pred_class = pipeline.predict(input_df)[0]
-            pred_proba = list(pipeline.predict_proba(input_df)[0])
-            classes = list(pipeline.classes_)
-            top_conf = max(pred_proba) * 100.0
-
-            hero_left, hero_right = st.columns([1.15, 1.0], gap="medium")
-            with hero_left:
-                st.markdown(
-                    render_status_and_kpis_html(
-                        pred_class=pred_class,
-                        confidence_pct=top_conf,
-                        energy_kwh=row_dict["energy_consumed_kwh"],
-                        speed_kw=row_dict["effective_charging_speed_kw"],
-                        c_rate=float(eng_df["c_rate_effective"].iloc[0]),
-                        cost_idr=row_dict["charging_cost_idr"],
-                    ),
-                    unsafe_allow_html=True,
-                )
-            with hero_right:
-                st.markdown(
-                    render_battery_and_thermal_svg_html(
-                        init_soc=row_dict["initial_soc_pct"],
-                        final_soc=row_dict["final_soc_pct"],
-                        battery_cap=row_dict["battery_capacity_kwh"],
-                        soh_pct=row_dict["battery_health_soh_pct"],
-                        ambient_temp=row_dict["ambient_temperature_celsius"],
-                        thermal_idx=float(eng_df["thermal_soc_stress_index"].iloc[0]),
-                        pred_class=pred_class,
-                    ),
-                    unsafe_allow_html=True,
-                )
-
-            st.markdown(render_probability_bars_html(classes, pred_proba), unsafe_allow_html=True)
-
-            with st.expander("Detail Fitur Rekayasa (Feature Engineering) yang Dikirim ke Model"):
-                fe_summary = pd.DataFrame([{
-                    "Delta SoC (%)": round(float(eng_df["soc_delta_pct"].iloc[0]), 2),
-                    "Effective C-Rate (C)": round(float(eng_df["c_rate_effective"].iloc[0]), 3),
-                    "Thermal-SoC Stress Index": round(float(eng_df["thermal_soc_stress_index"].iloc[0]), 3),
-                    "Tarif Efektif (Rp/kWh)": round(float(eng_df["cost_per_kwh_idr"].iloc[0]), 0),
-                }])
-                st.dataframe(fe_summary, use_container_width=True)
-
-    with tab_eda:
-        render_eda_tab(load_dataset())
-
+    with tab_sim:
+        render_simulator_tab(pipeline, ui_opts)
+    with tab_data:
+        render_data_tab(load_dataset())
     with tab_eval:
-        render_eval_tab(meta)
+        render_evaluation_tab(meta)
 
 
 if __name__ == "__main__":
